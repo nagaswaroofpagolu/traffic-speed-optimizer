@@ -7,7 +7,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field, model_validator
-from model import plan, train_model, generate_data
+from model import plan, train_model, generate_data, benchmark, compare_scenarios
 
 app=FastAPI(title="SignalFlow Simulation API",version="2.0")
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=["127.0.0.1","localhost"])
@@ -44,6 +44,24 @@ def metrics():return train_model()[1]
 
 @app.post("/api/simulate")
 def simulate(scenario:Scenario):return plan(**scenario.model_dump())
+
+class Intersection(BaseModel):
+    name:str=Field(min_length=1,max_length=60)
+    scenario:Scenario
+
+class Corridor(BaseModel):
+    intersections:list[Intersection]=Field(min_length=2,max_length=5)
+    @model_validator(mode="after")
+    def unique(self):
+        if len({i.name for i in self.intersections})!=len(self.intersections):raise ValueError("Intersection names must be unique")
+        return self
+
+@app.get("/api/benchmark")
+def model_benchmark():return benchmark()
+
+@app.post("/api/corridor")
+def corridor(payload:Corridor):
+    return compare_scenarios([(i.name,i.scenario.model_dump()) for i in payload.intersections])
 
 @app.get("/api/dataset.csv")
 def dataset():

@@ -43,3 +43,6 @@ No real-world signal logs/GPS, no LSTM, fixed-duration forecast per scenario, no
 ## Verification status
 
 Core unit and API integration suites passed in the development environment. Run the documented tests and verify the UI on your own machine before presenting the project. The portfolio was developed with AI assistance; this repository documents the implemented scope rather than claiming production certification.
+
+## Version 3 — Simulation Lab
+The interface includes animated approach playback and a clock scrubber; phase overrun withholds the playback and candidate. The intersection comparison endpoint accepts 2–5 independent scenarios and aggregates estimates only for feasible candidates. It is not a synchronized multi-intersection traffic network. The benchmark evaluates training-mean, Ridge, random forest and Extra Trees on identical synthetic held-out days; random forest remains the planning model.

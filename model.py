@@ -2,7 +2,8 @@
 import math
 from functools import lru_cache
 import numpy as np
-from sklearn.ensemble import RandomForestRegressor
+from sklearn.ensemble import RandomForestRegressor, ExtraTreesRegressor
+from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error
 
 SEED=2026
@@ -99,3 +100,29 @@ def plan(hour,congestion,previous_red,previous_green,phase,elapsed,distance,curr
         "estimated_stop_energy_kwh":round(stop_energy,4) if stop_energy is not None else None,
         "estimated_avoided_kwh":round(avoided,4) if avoided is not None else None,
         "candidate_count":len(candidates),"metrics":metrics}
+
+@lru_cache(maxsize=1)
+def benchmark():
+    """All candidates train on identical days; test set never fits a model."""
+    x,y,days=generate_data();train=days<16;test=days>=20
+    estimators=[("Training mean",None),("Ridge regression",Ridge(alpha=1.0)),
+                ("Random forest",train_model()[0]),("Extra trees",ExtraTreesRegressor(n_estimators=100,min_samples_leaf=5,random_state=SEED,n_jobs=1))]
+    results=[]
+    for name,estimator in estimators:
+        if estimator is None:pred=np.tile(y[train].mean(axis=0),(int(test.sum()),1))
+        else:
+            if name!="Random forest":estimator.fit(x[train],y[train])
+            pred=estimator.predict(x[test])
+        mae=mean_absolute_error(y[test],pred,multioutput="raw_values")
+        results.append({"model":name,"red_mae_s":round(float(mae[0]),2),"green_mae_s":round(float(mae[1]),2)})
+    return {"results":results,"train_days":16,"test_days":4,"test_samples":int(test.sum()),"planning_model":"Random forest","note":"Identical synthetic held-out days; no model selection on test results."}
+
+def compare_scenarios(scenarios):
+    """Independent local intersection approaches; not a synchronized network."""
+    results=[{"name":name,"scenario":scenario,"result":plan(**scenario)} for name,scenario in scenarios]
+    usable=[v["result"] for v in results if not v["result"]["phase_overrun"] and v["result"]["target_eta_s"] is not None]
+    return {"intersections":results,"summary":{"count":len(results),"feasible":len(usable),
+                "nominal_red_arrivals":sum(r["baseline_green"] is False for r in usable),
+                "estimated_avoided_kwh":round(sum(r["estimated_avoided_kwh"] or 0 for r in usable),4),
+                "baseline_wait_s":round(sum(r["baseline_wait_s"] or 0 for r in usable),1)},
+            "note":"Independent synthetic approaches; aggregates cover feasible candidates only, not a real synchronized journey."}
