@@ -1,3 +1,4 @@
+import os
 import csv
 import io
 from pathlib import Path
@@ -71,4 +72,4 @@ def dataset():
         writer.writerow([int(day),*[round(float(v),6) for v in inputs],*[round(float(v),6) for v in targets],"train" if day<16 else "calibration" if day<20 else "test"])
     return Response(stream.getvalue(),media_type="text/csv",headers={"Content-Disposition":'attachment; filename="signalflow-synthetic.csv"'})
 
-app.mount("/",StaticFiles(directory=Path(__file__).parent/"static",html=True),name="ui")
+app.mount("/",StaticFiles(directory=Path(__file__).parent/("static-react" if os.environ.get("PORTFOLIO_REACT")=="1" else "static"),html=True),name="ui")
