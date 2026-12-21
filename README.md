@@ -19,7 +19,7 @@ Open http://127.0.0.1:8002. No remote service or paid API is needed.
 - `static/`: V3 fallback only; the V4 launcher explicitly serves the React build.
 
 ## Verification
-Install `requirements-dev.txt`, build the React frontend, set `PORTFOLIO_REACT=1`, and run `python -m unittest discover -s tests -v`. The unchanged Python backend tests passed 14/14 in the authoring workspace. React build/browser verification remains pending until CI or Windows tests complete.
+Install `requirements-dev.txt`, build the React frontend, set `PORTFOLIO_REACT=1`, and run `python -m unittest discover -s tests -v`. The React bundle and 14/14 backend tests passed in GitHub Actions. Browser smoke workflow added; Windows demonstration remains pending.
 
 ## Limits
 Independent scenarios are not a synchronized traffic network. Energy is a simplified avoided-stop proxy; no live GPS, signals, or real-world measured fuel/energy savings. No SQL database is needed for this simulation.
